@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataPulse — نظام إدارة دورة حياة البيانات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0a0a0f;
+  --paper: #f8f7f4;
+  --accent: #ff4d2e;
+  --accent2: #1a3eff;
+  --gold: #f5a623;
+  --muted: #6b6b72;
+  --border: #e2e1de;
+  --card: #ffffff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: 'IBM Plex Sans Arabic', sans-serif; background: var(--paper); color: var(--ink); overflow-x: hidden; }
+
+/* NAV */
+nav {
+  position: fixed; top: 0; width: 100%; z-index: 100;
+  padding: 1rem 3rem; display: flex; align-items: center; justify-content: space-between;
+  background: rgba(248,247,244,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-logo { font-family: 'Space Grotesk', sans-serif; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.5px; }
+.nav-logo span { color: var(--accent); }
+.nav-links { display: flex; gap: 2rem; list-style: none; }
+.nav-links a { text-decoration: none; color: var(--muted); font-size: 0.9rem; transition: color 0.2s; }
+.nav-links a:hover { color: var(--ink); }
+.nav-cta {
+  background: var(--ink); color: var(--paper); padding: 0.5rem 1.4rem;
+  border-radius: 4px; text-decoration: none; font-size: 0.9rem; font-weight: 600;
+  transition: background 0.2s;
+}
+.nav-cta:hover { background: var(--accent); }
+
+/* HERO */
+.hero {
+  min-height: 100vh; display: flex; align-items: center;
+  padding: 8rem 3rem 4rem; position: relative; overflow: hidden;
+}
+.hero-bg {
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 110% 50%, rgba(255,77,46,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at -10% 60%, rgba(26,62,255,0.06) 0%, transparent 60%);
+}
+.hero-grid {
+  position: absolute; inset: 0; z-index: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px; opacity: 0.5;
+}
+.hero-content { position: relative; z-index: 1; max-width: 680px; }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: rgba(255,77,46,0.1); color: var(--accent);
+  padding: 0.3rem 0.8rem; border-radius: 100px; font-size: 0.8rem; font-weight: 600;
+  margin-bottom: 1.5rem; border: 1px solid rgba(255,77,46,0.2);
+}
+.hero-badge::before { content: '●'; font-size: 0.5rem; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+h1 {
+  font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 700; line-height: 1.1;
+  letter-spacing: -1px; margin-bottom: 1.2rem;
+}
+h1 em { font-style: normal; color: var(--accent); }
+.hero-sub { font-size: 1.15rem; color: var(--muted); line-height: 1.7; margin-bottom: 2rem; max-width: 500px; }
+.hero-actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.btn-primary {
+  background: var(--accent); color: white; padding: 0.8rem 2rem;
+  border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 1rem;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 20px rgba(255,77,46,0.3);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(255,77,46,0.4); }
+.btn-secondary {
+  color: var(--ink); text-decoration: none; font-weight: 600;
+  display: flex; align-items: center; gap: 0.4rem; font-size: 0.95rem;
+}
+.hero-stats {
+  display: flex; gap: 2.5rem; margin-top: 3rem; padding-top: 3rem;
+  border-top: 1px solid var(--border);
+}
+.stat-num { font-family: 'Space Grotesk', sans-serif; font-size: 1.8rem; font-weight: 700; }
+.stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 0.2rem; }
+
+/* FEATURES */
+.features { padding: 6rem 3rem; }
+.section-header { text-align: center; margin-bottom: 4rem; }
+.section-tag { font-size: 0.8rem; font-weight: 700; letter-spacing: 3px; color: var(--accent); text-transform: uppercase; margin-bottom: 0.8rem; }
+.section-title { font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 700; letter-spacing: -0.5px; }
+.features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; max-width: 1100px; margin: 0 auto; }
+.feat-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 1.8rem; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  position: relative; overflow: hidden;
+}
+.feat-card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 40px rgba(0,0,0,0.08); }
+.feat-icon { font-size: 1.8rem; margin-bottom: 1rem; }
+.feat-title { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+.feat-desc { font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+.feat-number {
+  position: absolute; top: 1rem; left: 1rem;
+  font-family: 'Space Grotesk', sans-serif; font-size: 3rem; font-weight: 700;
+  color: rgba(0,0,0,0.04); line-height: 1;
+}
+
+/* DEMO PREVIEW */
+.preview { padding: 5rem 3rem; background: var(--ink); color: var(--paper); }
+.preview-inner { max-width: 1000px; margin: 0 auto; }
+.preview .section-tag { color: var(--accent); }
+.preview .section-title { color: var(--paper); }
+.mockup {
+  margin-top: 3rem; border-radius: 16px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 40px 120px rgba(0,0,0,0.5);
+}
+.mockup-bar {
+  background: #1a1a24; padding: 0.8rem 1.2rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.dot { width: 12px; height: 12px; border-radius: 50%; }
+.dot-r { background: #ff5f57; } .dot-y { background: #ffbd2e; } .dot-g { background: #28c840; }
+.mockup-url {
+  flex: 1; background: rgba(255,255,255,0.08); border-radius: 4px;
+  padding: 0.25rem 0.8rem; font-size: 0.75rem; color: rgba(255,255,255,0.5);
+  text-align: center; margin: 0 1rem; font-family: monospace;
+}
+.mockup-body {
+  background: #12121a; padding: 2rem;
+  display: grid; grid-template-columns: 200px 1fr; gap: 1.5rem; min-height: 350px;
+}
+.mock-sidebar { display: flex; flex-direction: column; gap: 0.4rem; }
+.mock-nav-item {
+  padding: 0.5rem 0.8rem; border-radius: 6px; font-size: 0.78rem;
+  color: rgba(255,255,255,0.4); cursor: pointer;
+}
+.mock-nav-item.active { background: rgba(255,77,46,0.2); color: var(--accent); }
+.mock-main { display: flex; flex-direction: column; gap: 1rem; }
+.mock-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 0.8rem; }
+.mock-stat {
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px; padding: 0.8rem;
+}
+.mock-stat-n { font-family: 'Space Grotesk', sans-serif; font-size: 1.4rem; font-weight: 700; color: var(--paper); }
+.mock-stat-l { font-size: 0.65rem; color: rgba(255,255,255,0.3); margin-top: 0.2rem; }
+.mock-chart {
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px; padding: 1rem; flex: 1;
+  display: flex; align-items: flex-end; gap: 6px; justify-content: center;
+}
+.mock-bar {
+  flex: 1; max-width: 28px; border-radius: 3px 3px 0 0;
+  transition: height 0.5s ease;
+}
+
+/* HOW IT WORKS */
+.how { padding: 6rem 3rem; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2rem; max-width: 1000px; margin: 3rem auto 0; }
+.step { text-align: center; }
+.step-num {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--accent); color: white; font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 1rem;
+}
+.step-title { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+.step-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+/* CTA */
+.cta-section {
+  padding: 5rem 3rem; text-align: center;
+  background: linear-gradient(135deg, rgba(255,77,46,0.05), rgba(26,62,255,0.05));
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+}
+.cta-title { font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 700; margin-bottom: 1rem; }
+.cta-sub { color: var(--muted); margin-bottom: 2rem; font-size: 1.05rem; }
+
+/* FOOTER */
+footer {
+  padding: 2rem 3rem; display: flex; justify-content: space-between; align-items: center;
+  border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--muted);
+}
+
+/* ANIMATIONS */
+.fade-in { opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.fade-in.visible { opacity: 1; transform: translateY(0); }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  nav { padding: 1rem 1.5rem; }
+  .nav-links { display: none; }
+  .hero { padding: 7rem 1.5rem 3rem; }
+  .hero-stats { gap: 1.5rem; }
+  .features, .how, .preview, .cta-section { padding: 4rem 1.5rem; }
+  .mockup-body { grid-template-columns: 1fr; }
+  .mock-sidebar { display: none; }
+  footer { flex-direction: column; gap: 0.5rem; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Data<span>Pulse</span></div>
+  <ul class="nav-links">
+    <li><a href="#features">المميزات</a></li>
+    <li><a href="#how">كيف يعمل</a></li>
+    <li><a href="#demo">معاينة</a></li>
+  </ul>
+  <a href="/app" class="nav-cta">ابدأ الآن →</a>
+</nav>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content fade-in visible">
+    <div class="hero-badge">نظام ذكي لإدارة البيانات</div>
+    <h1>حوّل بياناتك إلى<br><em>قرارات ذكية</em></h1>
+    <p class="hero-sub">
+      منصة SaaS متكاملة لرفع ملفات Excel وتحليلها تلقائياً — كشف الأعمدة، تنظيف البيانات، تتبع العمليات، ورؤى فورية بالذكاء الاصطناعي.
+    </p>
+    <div class="hero-actions">
+      <a href="/app" class="btn-primary">ابدأ التحليل مجاناً</a>
+      <a href="#how" class="btn-secondary">كيف يعمل ←</a>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="stat-num">20+</div>
+        <div class="stat-label">ميزة متقدمة</div>
+      </div>
+      <div>
+        <div class="stat-num">50MB</div>
+        <div class="stat-label">حد رفع الملفات</div>
+      </div>
+      <div>
+        <div class="stat-num">100%</div>
+        <div class="stat-label">Safe Mode</div>
+      </div>
+      <div>
+        <div class="stat-num">∞</div>
+        <div class="stat-label">أنواع ملفات Excel</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="section-header fade-in">
+    <div class="section-tag">المميزات</div>
+    <h2 class="section-title">كل ما تحتاجه في نظام واحد</h2>
+  </div>
+  <div class="features-grid">
+    <div class="feat-card fade-in">
+      <div class="feat-number">01</div>
+      <div class="feat-icon">🧠</div>
+      <div class="feat-title">Smart Column Detection</div>
+      <div class="feat-desc">كشف تلقائي للأعمدة بأنماط ذكية تدعم العربية والإنجليزية، مع fallback لأي ملف غير معروف.</div>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-number">02</div>
+      <div class="feat-icon">🧹</div>
+      <div class="feat-title">Data Cleaning تلقائي</div>
+      <div class="feat-desc">تنظيف الإيميلات، الأرقام، التواريخ، وإزالة القيم الفارغة والمكررة بدون أي تدخل يدوي.</div>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-number">03</div>
+      <div class="feat-icon">⚡</div>
+      <div class="feat-title">تحليل العمليات</div>
+      <div class="feat-desc">كشف CREATE / UPDATE / DELETE / UNKNOWN تلقائياً حتى لو لم يكن هناك عمود action.</div>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-number">04</div>
+      <div class="feat-icon">📊</div>
+      <div class="feat-title">Dashboard احترافي</div>
+      <div class="feat-desc">رسوم بيانية تفاعلية، إحصائيات فورية، وعرض Timeline كامل لكل العمليات.</div>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-number">05</div>
+      <div class="feat-icon">🛡️</div>
+      <div class="feat-title">Safe Mode شامل</div>
+      <div class="feat-desc">النظام لا يتوقف مهما كان الملف — ملفات فارغة، أعمدة ناقصة، أو تنسيق غريب.</div>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-number">06</div>
+      <div class="feat-icon">💡</div>
+      <div class="feat-title">AI Insights فورية</div>
+      <div class="feat-desc">تحليلات ذكية لجودة البيانات وتوصيات فورية بناءً على نتائج التحليل.</div>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-number">07</div>
+      <div class="feat-icon">👥</div>
+      <div class="feat-title">Multi-User SaaS</div>
+      <div class="feat-desc">عزل كامل للبيانات بين المستخدمين مع نظام user_id isolation احترافي.</div>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-number">08</div>
+      <div class="feat-icon">📁</div>
+      <div class="feat-title">رفع متعدد الملفات</div>
+      <div class="feat-desc">رفع 10 ملفات Excel دفعة واحدة مع معالجة متوازية وعرض النتائج فوراً.</div>
+    </div>
+    <div class="feat-card fade-in">
+      <div class="feat-number">09</div>
+      <div class="feat-icon">📋</div>
+      <div class="feat-title">Logging System</div>
+      <div class="feat-desc">تسجيل كامل للأحداث والأخطاء مع عرض السجلات داخل الواجهة بشكل واضح.</div>
+    </div>
+  </div>
+</section>
+
+<section class="preview" id="demo">
+  <div class="preview-inner">
+    <div class="section-header fade-in">
+      <div class="section-tag">معاينة المنصة</div>
+      <h2 class="section-title">واجهة بمستوى Power BI</h2>
+    </div>
+    <div class="mockup fade-in">
+      <div class="mockup-bar">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+        <div class="mockup-url">localhost:3000/app</div>
+      </div>
+      <div class="mockup-body">
+        <div class="mock-sidebar">
+          <div class="mock-nav-item active">📊 Dashboard</div>
+          <div class="mock-nav-item">📤 رفع ملف</div>
+          <div class="mock-nav-item">📁 الملفات</div>
+          <div class="mock-nav-item">📅 Timeline</div>
+          <div class="mock-nav-item">📋 السجلات</div>
+          <div class="mock-nav-item">⚙️ الإعدادات</div>
+        </div>
+        <div class="mock-main">
+          <div class="mock-stats">
+            <div class="mock-stat">
+              <div class="mock-stat-n" style="color:#ff4d2e">1,284</div>
+              <div class="mock-stat-l">إجمالي الصفوف</div>
+            </div>
+            <div class="mock-stat">
+              <div class="mock-stat-n" style="color:#28c840">847</div>
+              <div class="mock-stat-l">CREATE</div>
+            </div>
+            <div class="mock-stat">
+              <div class="mock-stat-n" style="color:#ffbd2e">312</div>
+              <div class="mock-stat-l">UPDATE</div>
+            </div>
+            <div class="mock-stat">
+              <div class="mock-stat-n" style="color:#ff5f57">125</div>
+              <div class="mock-stat-l">DELETE</div>
+            </div>
+          </div>
+          <div class="mock-chart">
+            <div class="mock-bar" style="height:40%;background:#ff4d2e;opacity:0.7"></div>
+            <div class="mock-bar" style="height:65%;background:#ff4d2e;opacity:0.8"></div>
+            <div class="mock-bar" style="height:85%;background:#ff4d2e"></div>
+            <div class="mock-bar" style="height:55%;background:#1a3eff;opacity:0.7"></div>
+            <div class="mock-bar" style="height:70%;background:#1a3eff;opacity:0.8"></div>
+            <div class="mock-bar" style="height:90%;background:#1a3eff"></div>
+            <div class="mock-bar" style="height:45%;background:#28c840;opacity:0.7"></div>
+            <div class="mock-bar" style="height:75%;background:#28c840"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <div class="section-header fade-in">
+    <div class="section-tag">كيف يعمل</div>
+    <h2 class="section-title">4 خطوات فقط</h2>
+  </div>
+  <div class="steps">
+    <div class="step fade-in">
+      <div class="step-num">1</div>
+      <div class="step-title">ارفع ملف Excel</div>
+      <div class="step-desc">اسحب وأفلت أي ملف Excel بغض النظر عن شكله أو أعمدته.</div>
+    </div>
+    <div class="step fade-in">
+      <div class="step-num">2</div>
+      <div class="step-title">استعرض الأعمدة</div>
+      <div class="step-desc">النظام يكشف الأعمدة تلقائياً ويعرض لك معاينة قبل المعالجة.</div>
+    </div>
+    <div class="step fade-in">
+      <div class="step-num">3</div>
+      <div class="step-title">معالجة تلقائية</div>
+      <div class="step-desc">تنظيف البيانات وتحليل العمليات وحساب إحصائيات الجودة.</div>
+    </div>
+    <div class="step fade-in">
+      <div class="step-num">4</div>
+      <div class="step-title">رؤى فورية</div>
+      <div class="step-desc">تحليلات ذكية وتوصيات فورية على Dashboard تفاعلي.</div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="fade-in">
+    <h2 class="cta-title">جاهز لتحليل بياناتك؟</h2>
+    <p class="cta-sub">مشروع تخرج احترافي جاهز للعرض — ابدأ الآن بدون أي إعداد</p>
+    <a href="/app" class="btn-primary">افتح التطبيق ←</a>
+  </div>
+</section>
+
+<footer>
+  <div>DataPulse © 2025 — نظام إدارة دورة حياة البيانات</div>
+  <div>Built with Node.js + SQLite + AI Insights</div>
+</footer>
+
+<script>
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>

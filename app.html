@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataPulse — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0d0d14;
+  --surface: #16161f;
+  --surface2: #1d1d2a;
+  --border: rgba(255,255,255,0.07);
+  --text: #e8e8f0;
+  --muted: #6b6b82;
+  --accent: #ff4d2e;
+  --blue: #4d7cff;
+  --green: #2ecc71;
+  --yellow: #f5a623;
+  --red: #e74c3c;
+  --font-mono: 'Space Grotesk', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: 'IBM Plex Sans Arabic', sans-serif; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 220px; min-width: 220px; background: var(--surface); border-left: 1px solid var(--border);
+  display: flex; flex-direction: column; padding: 1.2rem 0;
+  transition: width 0.3s;
+}
+.sidebar-logo {
+  padding: 0 1.2rem 1.5rem; font-family: var(--font-mono); font-size: 1.2rem; font-weight: 800;
+  border-bottom: 1px solid var(--border); margin-bottom: 1rem;
+}
+.sidebar-logo span { color: var(--accent); }
+.sidebar-logo small { display: block; font-size: 0.62rem; color: var(--muted); font-weight: 400; letter-spacing: 2px; text-transform: uppercase; }
+.nav-item {
+  display: flex; align-items: center; gap: 0.7rem;
+  padding: 0.65rem 1.2rem; cursor: pointer; font-size: 0.875rem;
+  color: var(--muted); transition: all 0.2s; border-radius: 0; position: relative;
+  border: none; background: none; width: 100%; text-align: right;
+}
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.nav-item.active { color: var(--text); background: rgba(255,77,46,0.12); }
+.nav-item.active::before {
+  content: ''; position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+  height: 60%; width: 3px; background: var(--accent); border-radius: 2px 0 0 2px;
+}
+.nav-icon { font-size: 1rem; min-width: 20px; }
+.sidebar-bottom { margin-top: auto; padding: 1rem 1.2rem; border-top: 1px solid var(--border); }
+.user-badge { display: flex; align-items: center; gap: 0.6rem; }
+.user-avatar {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--accent);
+  display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;
+}
+.user-name { font-size: 0.8rem; color: var(--muted); }
+.user-id-input {
+  width: 100%; margin-top: 0.6rem; background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.72rem;
+  font-family: monospace;
+}
+
+/* MAIN */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar {
+  padding: 1rem 1.8rem; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); flex-shrink: 0;
+}
+.page-title { font-family: var(--font-mono); font-size: 1rem; font-weight: 700; }
+.topbar-right { display: flex; align-items: center; gap: 1rem; }
+.status-dot {
+  display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: var(--green);
+}
+.status-dot::before { content: '●'; animation: blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:0.3} }
+.refresh-btn {
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+  padding: 0.3rem 0.8rem; border-radius: 4px; cursor: pointer; font-size: 0.78rem;
+  transition: all 0.2s;
+}
+.refresh-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+.content { flex: 1; overflow-y: auto; padding: 1.5rem 1.8rem; }
+.content::-webkit-scrollbar { width: 4px; }
+.content::-webkit-scrollbar-track { background: transparent; }
+.content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* VIEWS */
+.view { display: none; }
+.view.active { display: block; }
+
+/* KPI CARDS */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.kpi-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 1.1rem 1.2rem; position: relative; overflow: hidden;
+  transition: border-color 0.2s;
+}
+.kpi-card:hover { border-color: rgba(255,255,255,0.15); }
+.kpi-card::after {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+  height: 3px; border-radius: 0 0 10px 10px;
+}
+.kpi-card.orange::after { background: var(--accent); }
+.kpi-card.blue::after { background: var(--blue); }
+.kpi-card.green::after { background: var(--green); }
+.kpi-card.red::after { background: var(--red); }
+.kpi-label { font-size: 0.72rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.5rem; }
+.kpi-value { font-family: var(--font-mono); font-size: 1.7rem; font-weight: 800; line-height: 1; }
+.kpi-card.orange .kpi-value { color: var(--accent); }
+.kpi-card.blue .kpi-value { color: var(--blue); }
+.kpi-card.green .kpi-value { color: var(--green); }
+.kpi-card.red .kpi-value { color: var(--red); }
+.kpi-sub { font-size: 0.7rem; color: var(--muted); margin-top: 0.4rem; }
+
+/* CHARTS ROW */
+.charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+.chart-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 1.2rem;
+}
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.card-title { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+.card-badge { font-size: 0.68rem; color: var(--muted); }
+.chart-wrap { position: relative; height: 200px; }
+
+/* UPLOADS TABLE */
+.table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 1.5rem; overflow: hidden; }
+.table-header { padding: 1rem 1.2rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 0.6rem 1.2rem; font-size: 0.7rem; color: var(--muted); text-align: right; letter-spacing: 1px; text-transform: uppercase; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 0.7rem 1.2rem; font-size: 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.03); white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+
+/* STATUS BADGES */
+.badge { padding: 0.25rem 0.6rem; border-radius: 100px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.5px; }
+.badge-done { background: rgba(46,204,113,0.15); color: var(--green); }
+.badge-processing { background: rgba(245,166,35,0.15); color: var(--yellow); }
+.badge-error { background: rgba(231,76,60,0.15); color: var(--red); }
+.badge-empty { background: rgba(107,107,130,0.2); color: var(--muted); }
+.badge-pending { background: rgba(77,124,255,0.15); color: var(--blue); }
+
+/* OP BADGES */
+.op { padding: 0.2rem 0.5rem; border-radius: 3px; font-size: 0.65rem; font-weight: 700; font-family: monospace; }
+.op-create { background: rgba(46,204,113,0.15); color: var(--green); }
+.op-update { background: rgba(77,124,255,0.15); color: var(--blue); }
+.op-delete { background: rgba(231,76,60,0.15); color: var(--red); }
+.op-unknown { background: rgba(107,107,130,0.2); color: var(--muted); }
+
+/* UPLOAD ZONE */
+.upload-zone {
+  border: 2px dashed var(--border); border-radius: 16px;
+  padding: 3rem; text-align: center; cursor: pointer;
+  transition: all 0.3s; margin-bottom: 1.5rem;
+  background: var(--surface);
+}
+.upload-zone:hover, .upload-zone.drag-over { border-color: var(--accent); background: rgba(255,77,46,0.05); }
+.upload-icon { font-size: 3rem; margin-bottom: 1rem; }
+.upload-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+.upload-sub { font-size: 0.85rem; color: var(--muted); }
+.upload-input { display: none; }
+.upload-formats { display: flex; gap: 0.5rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
+.fmt-badge {
+  padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.7rem;
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+}
+
+/* PREVIEW PANEL */
+.preview-panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  margin-bottom: 1.5rem; overflow: hidden;
+}
+.preview-content { padding: 1.2rem; }
+.col-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.col-chip {
+  padding: 0.3rem 0.8rem; border-radius: 100px; font-size: 0.75rem;
+  border: 1px solid var(--border); display: flex; align-items: center; gap: 0.4rem;
+}
+.col-chip.type-id { border-color: rgba(77,124,255,0.4); color: var(--blue); }
+.col-chip.type-email { border-color: rgba(245,166,35,0.4); color: var(--yellow); }
+.col-chip.type-action { border-color: rgba(255,77,46,0.4); color: var(--accent); }
+.col-chip.type-date { border-color: rgba(46,204,113,0.4); color: var(--green); }
+.col-chip.type-amount { border-color: rgba(155,89,182,0.4); color: #9b59b6; }
+.col-chip.type-name { border-color: rgba(255,255,255,0.2); color: var(--text); }
+.col-chip.type-phone { border-color: rgba(52,152,219,0.4); color: #3498db; }
+.col-chip.type-unknown, .col-chip.type-text { border-color: var(--border); color: var(--muted); }
+.confidence-dot { width: 6px; height: 6px; border-radius: 50%; }
+.conf-high { background: var(--green); }
+.conf-med { background: var(--yellow); }
+.conf-low { background: var(--red); }
+
+/* INSIGHTS */
+.insights-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.8rem; margin-bottom: 1.5rem; }
+.insight-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.9rem 1rem; font-size: 0.82rem; line-height: 1.5;
+}
+.insight-card.success { border-color: rgba(46,204,113,0.3); background: rgba(46,204,113,0.05); }
+.insight-card.warning { border-color: rgba(245,166,35,0.3); background: rgba(245,166,35,0.05); }
+.insight-card.danger { border-color: rgba(231,76,60,0.3); background: rgba(231,76,60,0.05); }
+.insight-card.info { border-color: rgba(77,124,255,0.3); background: rgba(77,124,255,0.05); }
+
+/* PROGRESS BAR */
+.progress-bar { width: 100%; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; margin-top: 0.5rem; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; background: var(--accent); }
+
+/* UPLOAD QUEUE */
+.upload-queue { margin-bottom: 1.5rem; }
+.queue-item {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.8rem 1rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 1rem;
+}
+.queue-name { flex: 1; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-size { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+
+/* TIMELINE */
+.timeline { position: relative; }
+.timeline::before { content: ''; position: absolute; right: 16px; top: 0; bottom: 0; width: 1px; background: var(--border); }
+.tl-item { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; position: relative; }
+.tl-dot {
+  width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+  flex-shrink: 0; margin-top: 0.25rem; z-index: 1; position: relative;
+  box-shadow: 0 0 0 3px rgba(255,77,46,0.15);
+}
+.tl-dot.blue { background: var(--blue); box-shadow: 0 0 0 3px rgba(77,124,255,0.15); }
+.tl-dot.green { background: var(--green); box-shadow: 0 0 0 3px rgba(46,204,113,0.15); }
+.tl-dot.red { background: var(--red); box-shadow: 0 0 0 3px rgba(231,76,60,0.15); }
+.tl-content { flex: 1; }
+.tl-title { font-size: 0.82rem; font-weight: 600; }
+.tl-time { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
+
+/* DETAIL VIEW */
+.detail-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+.back-btn {
+  background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+  padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem;
+  transition: all 0.2s;
+}
+.back-btn:hover { color: var(--text); }
+.records-table-wrap { max-height: 400px; overflow-y: auto; }
+.records-table-wrap::-webkit-scrollbar { width: 3px; }
+.records-table-wrap::-webkit-scrollbar-thumb { background: var(--border); }
+
+/* LOGS */
+.log-entry { padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.03); font-family: monospace; font-size: 0.75rem; display: flex; gap: 0.8rem; }
+.log-ts { color: var(--muted); white-space: nowrap; }
+.log-level { width: 48px; text-align: center; border-radius: 3px; padding: 0 0.3rem; }
+.log-info .log-level { color: var(--blue); }
+.log-error .log-level { color: var(--red); }
+.log-warn .log-level { color: var(--yellow); }
+.log-msg { color: var(--text); flex: 1; }
+
+/* QUALITY BARS */
+.quality-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+.quality-label { font-size: 0.8rem; color: var(--muted); min-width: 80px; }
+.quality-bar-wrap { flex: 1; margin: 0 0.8rem; }
+.quality-bar { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+.quality-bar-fill { height: 100%; border-radius: 2px; }
+.quality-pct { font-family: var(--font-mono); font-size: 0.78rem; }
+
+/* BUTTONS */
+.btn { padding: 0.5rem 1.1rem; border-radius: 6px; border: none; cursor: pointer; font-size: 0.82rem; font-weight: 600; font-family: inherit; transition: all 0.2s; }
+.btn-accent { background: var(--accent); color: white; }
+.btn-accent:hover { background: #e03a1f; }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+.btn-ghost:hover { border-color: rgba(255,255,255,0.2); color: var(--text); }
+.btn-danger { background: rgba(231,76,60,0.15); border: 1px solid rgba(231,76,60,0.3); color: var(--red); }
+.btn-danger:hover { background: rgba(231,76,60,0.25); }
+
+/* TOAST */
+.toast-container { position: fixed; bottom: 1.5rem; left: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem; }
+.toast {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 0.7rem 1rem; font-size: 0.82rem; max-width: 320px;
+  animation: slideIn 0.3s ease; display: flex; align-items: center; gap: 0.5rem;
+}
+.toast.success { border-color: rgba(46,204,113,0.4); }
+.toast.error { border-color: rgba(231,76,60,0.4); }
+.toast.warning { border-color: rgba(245,166,35,0.4); }
+@keyframes slideIn { from { transform: translateX(-20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* LOADING */
+.loading-overlay { position: absolute; inset: 0; background: rgba(13,13,20,0.8); display: flex; align-items: center; justify-content: center; border-radius: 10px; z-index: 10; }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* EMPTY STATE */
+.empty-state { text-align: center; padding: 3rem; color: var(--muted); }
+.empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
+.empty-text { font-size: 0.9rem; }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .charts-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .sidebar { display: none; }
+  .content { padding: 1rem; }
+}
+</style>
+
+/* ─── ANIMATED COUNTERS ─── */
+@keyframes countUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.kpi-value.animate { animation: countUp 0.6s ease forwards; }
+@keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+.kpi-loading { background: linear-gradient(90deg, var(--surface2) 25%, rgba(255,255,255,0.05) 50%, var(--surface2) 75%); background-size:200% 100%; animation:shimmer 1.5s infinite; border-radius:4px; height:2rem; width:60%; }
+
+/* ─── REAL PROGRESS BAR ─── */
+.upload-progress-wrap { margin:0.8rem 0; display:none; }
+.upload-progress-track { height:8px; background:var(--surface2); border-radius:4px; overflow:hidden; }
+.upload-progress-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--accent),#ff8f6e); transition:width 0.4s ease; width:0%; }
+.upload-progress-label { font-size:0.78rem; color:var(--muted); margin-top:5px; text-align:center; }
+
+/* ─── PREVIEW QUALITY BADGE ─── */
+.est-quality { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:700; }
+.est-quality.good  { background:rgba(46,204,113,.15); color:var(--green); border:1px solid rgba(46,204,113,.3); }
+.est-quality.ok    { background:rgba(77,124,255,.15);  color:var(--blue);  border:1px solid rgba(77,124,255,.3); }
+.est-quality.warn  { background:rgba(245,166,35,.15);  color:var(--yellow);border:1px solid rgba(245,166,35,.3); }
+.est-quality.bad   { background:rgba(231,76,60,.15);   color:var(--red);   border:1px solid rgba(231,76,60,.3); }
+
+/* ─── SIDE BY SIDE PREVIEW ─── */
+.compare-table td { padding:4px 8px; font-size:0.72rem; border:1px solid var(--border); }
+.compare-orig  { color:var(--muted); }
+.compare-clean { color:var(--green); }
+.compare-changed { background:rgba(46,204,113,0.05); }
+.quality-score-ring { display:flex; align-items:center; justify-content:center; margin:1rem 0; }
+.score-circle { width:110px; height:110px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--font-mono); position:relative; }
+.score-num { font-size:2rem; font-weight:900; line-height:1; }
+.score-lbl { font-size:0.6rem; color:var(--muted); letter-spacing:1px; margin-top:2px; }
+.quality-center-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:0.8rem; margin-bottom:1.2rem; }
+.qc-card { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:0.9rem 1rem; }
+.qc-val { font-family:var(--font-mono); font-size:1.4rem; font-weight:800; }
+.qc-lbl { font-size:0.7rem; color:var(--muted); margin-top:3px; }
+
+/* ─── ERROR TABLE ─── */
+.severity-badge { padding:0.15rem 0.5rem; border-radius:9999px; font-size:0.65rem; font-weight:700; }
+.sev-حرج   { background:rgba(239,68,68,.2);  color:#f87171; }
+.sev-مرتفع { background:rgba(239,68,68,.15); color:#fca5a5; }
+.sev-متوسط { background:rgba(245,158,11,.15);color:#fcd34d; }
+.sev-منخفض { background:rgba(16,185,129,.15);color:#6ee7b7; }
+
+/* ─── AI CHAT ─── */
+.ai-chat-box { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:1.2rem; margin-top:1rem; }
+.ai-chat-input-row { display:flex; gap:0.6rem; margin-top:0.8rem; }
+.ai-chat-input { flex:1; background:var(--surface); border:1px solid var(--border); color:var(--text); padding:0.5rem 0.8rem; border-radius:6px; font-size:0.82rem; font-family:inherit; outline:none; }
+.ai-chat-input:focus { border-color:var(--accent); }
+.ai-response { margin-top:0.8rem; font-size:0.83rem; line-height:1.7; color:var(--text); white-space:pre-wrap; min-height:40px; }
+.ai-typing { color:var(--muted); animation:blink 1.2s infinite; }
+.quick-questions { display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.8rem; }
+.qq-btn { padding:0.3rem 0.7rem; border-radius:100px; font-size:0.72rem; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; transition:all 0.2s; font-family:inherit; }
+.qq-btn:hover { border-color:var(--accent); color:var(--text); }
+
+/* ─── EXPORT BAR ─── */
+.export-bar { display:flex; gap:0.6rem; flex-wrap:wrap; margin-bottom:1rem; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    Data<span>Pulse</span>
+    <small>Data Lifecycle SaaS v3</small>
+  </div>
+  <button class="nav-item active" onclick="showView('dashboard')">
+    <span class="nav-icon">📊</span> Dashboard
+  </button>
+  <button class="nav-item" onclick="showView('upload')">
+    <span class="nav-icon">📤</span> رفع ملف
+  </button>
+  <button class="nav-item" onclick="showView('files')">
+    <span class="nav-icon">📁</span> الملفات
+  </button>
+  <button class="nav-item" onclick="showView('quality')">
+    <span class="nav-icon">🎯</span> مركز الجودة
+  </button>
+  <button class="nav-item" onclick="showView('timeline')">
+    <span class="nav-icon">📅</span> Timeline
+  </button>
+  <button class="nav-item" onclick="showView('logs')">
+    <span class="nav-icon">📋</span> السجلات
+  </button>
+  <div class="sidebar-bottom">
+    <div class="user-badge">
+      <div class="user-avatar" id="userAvatar">D</div>
+      <div class="user-name" id="userName">Demo User</div>
+    </div>
+    <input class="user-id-input" id="userIdInput" value="demo" placeholder="User ID" onchange="setUserId(this.value)">
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Dashboard</div>
+    <div class="topbar-right">
+      <div class="status-dot">متصل</div>
+      <button class="refresh-btn" onclick="refreshCurrentView()">⟳ تحديث</button>
+    </div>
+  </div>
+  <div class="content" id="mainContent">
+
+    <!-- ════════ DASHBOARD VIEW ════════ -->
+    <div class="view active" id="view-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card orange">
+          <div class="kpi-label">إجمالي الصفوف</div>
+          <div class="kpi-value" id="kpi-total">—</div>
+          <div class="kpi-sub">جميع الملفات</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">CREATE</div>
+          <div class="kpi-value" id="kpi-create">—</div>
+          <div class="kpi-sub">عمليات الإنشاء</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">UPDATE</div>
+          <div class="kpi-value" id="kpi-update">—</div>
+          <div class="kpi-sub">عمليات التحديث</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">DELETE</div>
+          <div class="kpi-value" id="kpi-delete">—</div>
+          <div class="kpi-sub">عمليات الحذف</div>
+        </div>
+      </div>
+
+      <!-- Quality KPI -->
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:1rem">
+        <div class="kpi-card" style="border-bottom-color:var(--yellow)">
+          <div class="kpi-label">متوسط جودة البيانات</div>
+          <div class="kpi-value" id="kpi-quality" style="color:var(--yellow)">—</div>
+          <div class="kpi-sub">درجة من 100</div>
+        </div>
+        <div class="kpi-card" style="border-bottom-color:#9b59b6">
+          <div class="kpi-label">عمليات غير محددة</div>
+          <div class="kpi-value" id="kpi-unknown" style="color:#9b59b6">—</div>
+          <div class="kpi-sub">تحتاج مراجعة</div>
+        </div>
+        <div class="kpi-card" style="border-bottom-color:var(--green)">
+          <div class="kpi-label">إجمالي الملفات</div>
+          <div class="kpi-value" id="kpi-files" style="color:var(--green)">—</div>
+          <div class="kpi-sub">ملفات مرفوعة</div>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="card-header">
+            <div class="card-title">📈 نشاط الرفع (آخر 30 يوم)</div>
+            <div class="card-badge" id="uploadActivityBadge">يتم التحميل...</div>
+          </div>
+          <div class="chart-wrap"><canvas id="activityChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-header">
+            <div class="card-title">🥧 توزيع العمليات</div>
+          </div>
+          <div class="chart-wrap"><canvas id="opsChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card-title" style="margin-bottom:0.8rem">💡 الرؤى الذكية (AI Insights)</div>
+      <div class="insights-grid" id="insightsGrid">
+        <div class="insight-card info">جاري تحميل الرؤى الذكية...</div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <div class="card-title">📁 آخر الملفات المرفوعة</div>
+          <button class="btn btn-ghost" onclick="showView('upload')">+ رفع جديد</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table id="recentTable">
+            <thead><tr>
+              <th>اسم الملف</th><th>الصفوف</th><th>الجودة</th><th>الحالة</th><th>التاريخ</th><th>إجراء</th>
+            </tr></thead>
+            <tbody id="recentTbody"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">جاري التحميل...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ UPLOAD VIEW ════════ -->
+    <div class="view" id="view-upload">
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <input type="file" id="fileInput" class="upload-input" multiple accept=".xlsx,.xls,.csv">
+        <div class="upload-icon">📂</div>
+        <div class="upload-title">اسحب وأفلت أي ملف Excel هنا</div>
+        <div class="upload-sub">يدعم أي هيكل أعمدة — كشف تلقائي ذكي للعربية والإنجليزية</div>
+        <div class="upload-formats">
+          <span class="fmt-badge">.xlsx</span>
+          <span class="fmt-badge">.xls</span>
+          <span class="fmt-badge">.csv</span>
+          <span class="fmt-badge">أي أعمدة</span>
+          <span class="fmt-badge">50MB</span>
+        </div>
+      </div>
+
+      <div id="uploadQueue" class="upload-queue" style="display:none"></div>
+
+      <!-- Real progress bar -->
+      <div class="upload-progress-wrap" id="uploadProgressWrap">
+        <div class="upload-progress-track"><div class="upload-progress-fill" id="uploadProgressFill"></div></div>
+        <div class="upload-progress-label" id="uploadProgressLabel"></div>
+      </div>
+
+      <div class="preview-panel" id="previewPanel" style="display:none">
+        <div class="table-header">
+          <div class="card-title">🔍 معاينة الأعمدة المكتشفة تلقائياً</div>
+          <div id="previewRowCount" class="card-badge"></div>
+        </div>
+        <div class="preview-content">
+          <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.5rem">الأعمدة المكتشفة (اللون يدل على نوع العمود):</div>
+          <div class="col-chips" id="colChips"></div>
+          <div style="margin-top:1.2rem;font-size:0.8rem;color:var(--muted);margin-bottom:0.5rem">معاينة أول 5 صفوف:</div>
+          <div style="overflow-x:auto;max-height:200px">
+            <table id="previewTable" style="font-size:0.72rem"></table>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:0.8rem;justify-content:flex-end;margin-top:0.8rem" id="uploadActions" style="display:none">
+        <button class="btn btn-ghost" onclick="clearUpload()">إلغاء</button>
+        <button class="btn btn-accent" id="processBtn" onclick="processUpload()">⚡ تحليل وتنظيف الملفات</button>
+      </div>
+
+      <div id="uploadResults" style="margin-top:1.5rem"></div>
+    </div>
+
+    <!-- ════════ FILES VIEW ════════ -->
+    <div class="view" id="view-files">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="card-title">📁 جميع الملفات المرفوعة</div>
+          <button class="btn btn-accent" onclick="showView('upload')">+ رفع ملف جديد</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr>
+              <th>اسم الملف</th><th>الصفوف</th><th>الأعمدة</th><th>الجودة</th><th>الحالة</th><th>تاريخ الرفع</th><th>إجراءات</th>
+            </tr></thead>
+            <tbody id="filesTbody"><tr><td colspan="7" style="text-align:center;color:var(--muted);padding:2rem">جاري التحميل...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ DETAIL VIEW ════════ -->
+    <div class="view" id="view-detail">
+      <div class="detail-header">
+        <button class="back-btn" onclick="showView('files')">← رجوع</button>
+        <div class="page-title" id="detailTitle">تفاصيل الملف</div>
+      </div>
+
+      <!-- Export bar -->
+      <div class="export-bar" id="detailExportBar"></div>
+
+      <div class="kpi-grid" id="detailKpis"></div>
+
+      <div class="card-title" style="margin-bottom:0.8rem">💡 الرؤى الذكية</div>
+      <div class="insights-grid" id="detailInsights"></div>
+
+      <div class="charts-row" style="margin-top:1rem">
+        <div class="chart-card">
+          <div class="card-header"><div class="card-title">📊 توزيع العمليات</div></div>
+          <div class="chart-wrap"><canvas id="detailOpsChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div class="card-title">📋 جودة البيانات</div></div>
+          <div id="qualityBars"></div>
+        </div>
+      </div>
+
+      <!-- AI Chat in detail -->
+      <div class="chart-card" style="margin-top:1rem">
+        <div class="card-header"><div class="card-title">🤖 سؤال الذكاء الاصطناعي عن هذا الملف</div></div>
+        <div class="quick-questions" id="detailQQ"></div>
+        <div class="ai-chat-input-row">
+          <input class="ai-chat-input" id="aiDetailInput" placeholder="اسأل أي سؤال عن بيانات هذا الملف..." onkeydown="if(event.key==='Enter')askDetailAI()">
+          <button class="btn btn-accent" onclick="askDetailAI()">إرسال ✨</button>
+        </div>
+        <div class="ai-response" id="aiDetailResponse">اسأل أي سؤال وسيجيب الذكاء الاصطناعي بناءً على بياناتك الفعلية.</div>
+      </div>
+
+      <!-- Error reports table -->
+      <div class="table-card" style="margin-top:1rem">
+        <div class="table-header">
+          <div class="card-title">⚠️ تقرير الأخطاء والتصحيحات</div>
+          <div id="errReportCount" class="card-badge"></div>
+        </div>
+        <div style="overflow-x:auto;max-height:320px">
+          <table>
+            <thead><tr><th>#</th><th>العمود</th><th>نوع المشكلة</th><th>القيمة الأصلية</th><th>التصحيح</th><th>السبب</th><th>الخطورة</th></tr></thead>
+            <tbody id="errReportTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Records table -->
+      <div class="table-card" style="margin-top:1rem">
+        <div class="table-header">
+          <div class="card-title">📄 السجلات المعالجة (أول 200)</div>
+          <div id="recordsCount" class="card-badge"></div>
+        </div>
+        <div class="records-table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>العملية</th><th>الثقة</th><th>الخطورة</th><th>البيانات المنظفة</th></tr></thead>
+            <tbody id="recordsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ QUALITY CENTER VIEW (NEW) ════════ -->
+    <div class="view" id="view-quality">
+      <div style="margin-bottom:1rem">
+        <div class="card-title" style="font-size:1rem;margin-bottom:0.4rem">🎯 مركز جودة البيانات</div>
+        <div style="font-size:0.8rem;color:var(--muted)">اختر ملفاً لعرض تقرير جودة تفصيلي</div>
+      </div>
+      <div id="qualityFileSelector" style="margin-bottom:1.2rem"></div>
+      <div id="qualityCenterContent"></div>
+    </div>
+
+    <!-- ════════ TIMELINE VIEW ════════ -->
+    <div class="view" id="view-timeline">
+      <div class="table-card" style="padding:1.5rem">
+        <div class="card-header" style="margin-bottom:1.5rem">
+          <div class="card-title">📅 Timeline الأحداث</div>
+        </div>
+        <div class="timeline" id="timelineContainer">
+          <div class="empty-state"><div class="empty-icon">📅</div><div class="empty-text">جاري التحميل...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════ LOGS VIEW ════════ -->
+    <div class="view" id="view-logs">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="card-title">📋 سجل النظام</div>
+          <button class="refresh-btn" onclick="loadLogs()">⟳ تحديث</button>
+        </div>
+        <div style="padding:0.5rem 1rem;max-height:70vh;overflow-y:auto" id="logsContainer">
+          <div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">جاري التحميل...</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let userId = 'demo';
+let activityChart = null, opsChart = null, detailOpsChart = null;
+let selectedFiles = [], currentView = 'dashboard';
+let currentDetailId = null;
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const fmt  = n => n==null ? '—' : Number(n).toLocaleString('ar');
+const fmtD = d => d ? new Date(d).toLocaleDateString('ar-SA',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+const clamp = (n,a,b) => Math.min(b,Math.max(a,n));
+
+function toast(msg, type='info') {
+  const tc = $('toastContainer');
+  const el = document.createElement('div');
+  const ic = {success:'✅',error:'❌',warning:'⚠️',info:'ℹ️'};
+  el.className=`toast ${type}`;
+  el.innerHTML=`<span>${ic[type]||'ℹ️'}</span><span>${msg}</span>`;
+  tc.appendChild(el); setTimeout(()=>el.remove(),4000);
+}
+
+function statusBadge(s) {
+  const m={done:['badge-done','مكتمل'],processing:['badge-processing','جاري...'],error:['badge-error','خطأ'],empty:['badge-empty','فارغ'],pending:['badge-pending','انتظار']};
+  const [c,l]=m[s]||['badge-empty',s]; return `<span class="badge ${c}">${l}</span>`;
+}
+function opBadge(op) {
+  const m={CREATE:'op-create',UPDATE:'op-update',DELETE:'op-delete',UNKNOWN:'op-unknown'};
+  return `<span class="op ${m[op]||'op-unknown'}">${op}</span>`;
+}
+function qualBadge(q) {
+  const n=Number(q)||0;
+  const c=n>=85?'var(--green)':n>=65?'var(--blue)':n>=45?'var(--yellow)':'var(--red)';
+  return `<span style="font-family:var(--font-mono);color:${c};font-weight:700">${n.toFixed(0)}%</span>`;
+}
+function sevBadge(s) {
+  return `<span class="severity-badge sev-${s||'منخفض'}">${s||'—'}</span>`;
+}
+function timelineColor(t) {
+  if (t==='PROCESS_COMPLETE') return 'green';
+  if (t==='PROCESS_ERROR')    return 'red';
+  if (t==='UPLOAD')           return 'blue';
+  return '';
+}
+
+// ─── Navigation ───────────────────────────────────────────────────────────────
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el=$(`view-${name}`);
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if (n.getAttribute('onclick')?.includes(`'${name}'`)) n.classList.add('active');
+  });
+  const titles={dashboard:'لوحة التحكم',upload:'رفع ملف جديد',files:'الملفات',detail:'تفاصيل الملف',quality:'مركز جودة البيانات',timeline:'Timeline',logs:'سجل النظام'};
+  $('pageTitle').textContent=titles[name]||name;
+  currentView=name;
+  if (name==='dashboard')  loadDashboard();
+  else if (name==='files') loadFiles();
+  else if (name==='quality') loadQualityCenter();
+  else if (name==='timeline') loadTimeline();
+  else if (name==='logs')  loadLogs();
+}
+function refreshCurrentView() { showView(currentView); }
+function setUserId(val) {
+  userId=val.trim()||'demo';
+  $('userName').textContent=userId;
+  $('userAvatar').textContent=userId[0].toUpperCase();
+  toast(`تم تغيير المستخدم إلى: ${userId}`,'info');
+  loadDashboard();
+}
+
+// ─── Animated Counter ─────────────────────────────────────────────────────────
+function animateCounter(el, target, duration=800) {
+  if (!el) return;
+  const start  = 0;
+  const step   = target / (duration / 16);
+  let current  = start;
+  el.classList.add('animate');
+  const timer = setInterval(() => {
+    current = Math.min(current + step, target);
+    el.textContent = Math.round(current).toLocaleString('ar');
+    if (current >= target) { clearInterval(timer); el.textContent = target.toLocaleString('ar'); }
+  }, 16);
+}
+
+function setKPI(id, val) {
+  const el = $(id);
+  if (!el) return;
+  const n = Number(val) || 0;
+  if (n > 0) animateCounter(el, n);
+  else el.textContent = val || '—';
+}
+async function api(path, opts={}) {
+  const headers={'X-User-Id':userId,...(opts.headers||{})};
+  const res=await fetch(path,{...opts,headers});
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const data=await api('/api/dashboard');
+    setKPI('kpi-total',  data.totalRows);
+    setKPI('kpi-files',  data.uploads?.length||0);
+    $('kpi-quality').textContent=(data.avgQuality||0)+'%';
+    const ops={};
+    (data.opStats||[]).forEach(r=>ops[r.operation]=r.cnt);
+    setKPI('kpi-create',  ops.CREATE||0);
+    setKPI('kpi-update',  ops.UPDATE||0);
+    setKPI('kpi-delete',  ops.DELETE||0);
+    setKPI('kpi-unknown', ops.UNKNOWN||0);
+    renderActivityChart(data.timeline||[]);
+    renderOpsChart(ops);
+    renderRecentTable(data.uploads||[]);
+    renderDashboardInsights(data.uploads||[]);
+  } catch(e) { toast('خطأ في تحميل Dashboard: '+e.message,'error'); }
+}
+
+function renderActivityChart(tl) {
+  const ctx=$('activityChart').getContext('2d');
+  if (activityChart) activityChart.destroy();
+  const labels=tl.slice().reverse().map(t=>t.day);
+  const vals=tl.slice().reverse().map(t=>t.cnt);
+  $('uploadActivityBadge').textContent=`${tl.length} يوم`;
+  activityChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'ملفات',data:vals,backgroundColor:'rgba(255,77,46,0.6)',borderColor:'#ff4d2e',borderWidth:1,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#6b6b82',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#6b6b82',font:{size:9}},grid:{color:'rgba(255,255,255,0.04)'}}}}});
+}
+function renderOpsChart(ops) {
+  const ctx=$('opsChart').getContext('2d');
+  if (opsChart) opsChart.destroy();
+  const total=Object.values(ops).reduce((a,b)=>a+b,0);
+  if (!total) return;
+  opsChart=new Chart(ctx,{type:'doughnut',data:{labels:['CREATE','UPDATE','DELETE','UNKNOWN'],datasets:[{data:[ops.CREATE||0,ops.UPDATE||0,ops.DELETE||0,ops.UNKNOWN||0],backgroundColor:['#2ecc71','#4d7cff','#e74c3c','#6b6b82'],borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#6b6b82',font:{size:10},padding:12}}}}});
+}
+function renderRecentTable(uploads) {
+  const tb=$('recentTbody');
+  if (!uploads.length){tb.innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">لا توجد ملفات — ارفع ملفك الأول!</td></tr>`;return;}
+  tb.innerHTML=uploads.slice(0,8).map(u=>`<tr>
+    <td title="${u.original_name}">${u.original_name?.length>30?u.original_name.slice(0,30)+'...':u.original_name}</td>
+    <td>${fmt(u.row_count)}</td>
+    <td>${qualBadge(u.quality_score)}</td>
+    <td>${statusBadge(u.status)}</td>
+    <td style="font-size:0.75rem">${fmtD(u.created_at)}</td>
+    <td><button class="btn btn-ghost" style="font-size:0.72rem;padding:0.25rem 0.5rem" onclick="viewUpload('${u.id}')">عرض</button></td>
+  </tr>`).join('');
+}
+function renderDashboardInsights(uploads) {
+  const grid=$('insightsGrid');
+  const ins=[];
+  uploads.filter(u=>u.status==='done').forEach(u=>{ try{ const m=JSON.parse(u.metadata||'{}'); if(m.insights) ins.push(...m.insights); }catch(_){} });
+  const unique=ins.reduce((a,i)=>{if(!a.find(x=>x.ar===i.ar))a.push(i);return a;},[]);
+  if (!unique.length){grid.innerHTML=`<div class="insight-card success">✅ ارفع ملفاً لعرض الرؤى الذكية</div>`;return;}
+  grid.innerHTML=unique.slice(0,6).map(i=>`<div class="insight-card ${i.type}">${i.ar}</div>`).join('');
+}
+
+// ─── Files ─────────────────────────────────────────────────────────────────────
+async function loadFiles() {
+  try {
+    const uploads=await api('/api/uploads');
+    const tb=$('filesTbody');
+    if (!uploads.length){tb.innerHTML=`<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:3rem">لا توجد ملفات بعد</td></tr>`;return;}
+    tb.innerHTML=uploads.map(u=>`<tr>
+      <td title="${u.original_name}">${u.original_name?.length>35?u.original_name.slice(0,35)+'...':u.original_name}</td>
+      <td>${fmt(u.row_count)}</td><td>${fmt(u.col_count)}</td>
+      <td>${qualBadge(u.quality_score)}</td>
+      <td>${statusBadge(u.status)}</td>
+      <td style="font-size:0.75rem">${fmtD(u.created_at)}</td>
+      <td style="display:flex;gap:0.3rem;flex-wrap:wrap">
+        <button class="btn btn-ghost" style="font-size:0.7rem;padding:0.2rem 0.5rem" onclick="viewUpload('${u.id}')">عرض</button>
+        <button class="btn btn-ghost" style="font-size:0.7rem;padding:0.2rem 0.5rem" onclick="window.open('/api/report/${u.id}?uid=${userId}')">📄 تقرير</button>
+        <button class="btn btn-ghost" style="font-size:0.7rem;padding:0.2rem 0.5rem" onclick="window.open('/api/export/${u.id}?uid=${userId}')">⬇️ Excel</button>
+        <button class="btn btn-danger" style="font-size:0.7rem;padding:0.2rem 0.5rem" onclick="deleteUpload('${u.id}',this)">حذف</button>
+      </td>
+    </tr>`).join('');
+  } catch(e) { toast('خطأ في تحميل الملفات','error'); }
+}
+
+async function deleteUpload(id,btn) {
+  if (!confirm('هل أنت متأكد من حذف هذا الملف ؟')) return;
+  btn.disabled=true; btn.textContent='...';
+  try { await api(`/api/upload/${id}`,{method:'DELETE'}); toast('تم الحذف بنجاح','success'); loadFiles(); }
+  catch(e) { toast('خطأ في الحذف','error'); btn.disabled=false; btn.textContent='حذف'; }
+}
+
+// ─── Detail View ──────────────────────────────────────────────────────────────
+async function viewUpload(id) {
+  showView('detail');
+  currentDetailId=id;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  try {
+    const data=await api(`/api/upload/${id}`);
+    const {upload,records,opCounts,errorReports,metadata}=data;
+    const stats=metadata?.stats||{};
+    const insights=metadata?.insights||[];
+    const colMap=metadata?.colMap||[];
+
+    $('detailTitle').textContent='📄 '+upload.original_name;
+
+    // Export bar
+    $('detailExportBar').innerHTML=`
+      <button class="btn btn-ghost" onclick="window.open('/api/report/${id}?uid=${userId}')">📄 تقرير HTML</button>
+      <button class="btn btn-accent" onclick="window.open('/api/report/pdf/${id}?uid=${userId}')" style="font-size:0.78rem">🖨️ تقرير PDF</button>
+      <button class="btn btn-ghost" onclick="window.open('/api/export/${id}?uid=${userId}')">⬇️ Excel منظف</button>
+      <button class="btn btn-ghost" onclick="window.open('/api/errors/${id}/export?uid=${userId}')">⚠️ تقرير أخطاء Excel</button>
+      <button class="btn btn-ghost" onclick="showCleaningSummary('${id}')">🧹 ملخص التنظيف</button>`;
+
+    // Quick questions for AI
+    const numCols=colMap.filter(c=>c.type==='amount'||c.type==='quantity').map(c=>c.original);
+    const catCols=colMap.filter(c=>c.type==='status'||c.type==='category').map(c=>c.original);
+    const qs=['لخّص هذه البيانات','ما أبرز المشكلات المكتشفة؟','ما التوصيات لتحسين الجودة؟'];
+    if (numCols[0]) qs.push(`حلل قيم عمود ${numCols[0]}`);
+    if (catCols[0]) qs.push(`ما توزيع ${catCols[0]}؟`);
+    $('detailQQ').innerHTML=qs.map(q=>`<button class="qq-btn" onclick="setDetailQ('${q}')">${q}</button>`).join('');
+
+    // KPIs
+    const ops={};
+    opCounts.forEach(r=>ops[r.operation]=r.cnt);
+    $('detailKpis').innerHTML=`
+      <div class="kpi-card orange"><div class="kpi-label">إجمالي الصفوف</div><div class="kpi-value">${fmt(upload.row_count)}</div></div>
+      <div class="kpi-card green"><div class="kpi-label">CREATE</div><div class="kpi-value" style="color:var(--green)">${fmt(ops.CREATE||0)}</div></div>
+      <div class="kpi-card blue"><div class="kpi-label">UPDATE</div><div class="kpi-value" style="color:var(--blue)">${fmt(ops.UPDATE||0)}</div></div>
+      <div class="kpi-card red"><div class="kpi-label">DELETE</div><div class="kpi-value" style="color:var(--red)">${fmt(ops.DELETE||0)}</div></div>`;
+
+    $('detailInsights').innerHTML=insights.length
+      ? insights.map(i=>`<div class="insight-card ${i.type}">${i.ar}</div>`).join('')
+      : `<div class="insight-card success">✅ لا مشكلات مكتشفة</div>`;
+
+    // Ops chart
+    if (detailOpsChart) detailOpsChart.destroy();
+    detailOpsChart=new Chart($('detailOpsChart').getContext('2d'),{type:'bar',
+      data:{labels:['CREATE','UPDATE','DELETE','UNKNOWN'],datasets:[{data:[ops.CREATE||0,ops.UPDATE||0,ops.DELETE||0,ops.UNKNOWN||0],backgroundColor:['#2ecc71','#4d7cff','#e74c3c','#6b6b82'],borderRadius:6,borderWidth:0}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#6b6b82'},grid:{display:false}},y:{ticks:{color:'#6b6b82'},grid:{color:'rgba(255,255,255,0.04)'}}}}});
+
+    // Quality bars
+    const total=upload.row_count||1;
+    const miss=stats.missingData||0, dup=stats.duplicates||0;
+    const clean=Math.max(0,total-miss-dup);
+    const cleanPct=clamp((clean/total)*100,0,100);
+    const missPct=clamp((miss/total)*100,0,100);
+    const dupPct=clamp((dup/total)*100,0,100);
+    const unkPct=clamp(((ops.UNKNOWN||0)/total)*100,0,100);
+    $('qualityBars').innerHTML=`
+      <div style="margin-bottom:0.8rem;text-align:center"><div style="font-family:var(--font-mono);font-size:1.6rem;font-weight:800;color:${upload.quality_score>=65?'var(--green)':'var(--yellow)'}">${(upload.quality_score||0).toFixed(0)}%</div><div style="font-size:0.72rem;color:var(--muted)">درجة الجودة</div></div>
+      ${[['بيانات نظيفة',cleanPct,'var(--green)'],['بيانات ناقصة',missPct,'var(--yellow)'],['مكررة',dupPct,'var(--red)'],['غير محددة',unkPct,'var(--muted)']].map(([l,p,c])=>`
+      <div class="quality-row"><div class="quality-label">${l}</div>
+      <div class="quality-bar-wrap"><div class="quality-bar"><div class="quality-bar-fill" style="width:${p.toFixed(0)}%;background:${c}"></div></div></div>
+      <div class="quality-pct" style="color:${c}">${p.toFixed(0)}%</div></div>`).join('')}`;
+
+    // Error reports table
+    $('errReportCount').textContent=`${errorReports.length} خطأ مكتشف`;
+    $('errReportTbody').innerHTML=errorReports.length
+      ? errorReports.slice(0,100).map(e=>`<tr>
+          <td style="color:var(--muted)">${e.row_number}</td>
+          <td style="font-size:0.78rem">${e.column_name}</td>
+          <td style="font-size:0.75rem">${e.issue_type}</td>
+          <td style="font-size:0.72rem;color:var(--muted);max-width:100px;overflow:hidden;text-overflow:ellipsis">${e.detected_value||'—'}</td>
+          <td style="font-size:0.72rem;color:var(--green)">${e.corrected_value||'—'}</td>
+          <td style="font-size:0.72rem;color:var(--muted)">${e.reason||'—'}</td>
+          <td>${sevBadge(e.severity)}</td>
+        </tr>`).join('')
+      : `<tr><td colspan="7" style="text-align:center;color:var(--green);padding:1rem">✅ لم يتم اكتشاف أخطاء</td></tr>`;
+
+    // Records
+    $('recordsCount').textContent=`${records.length} صف`;
+    $('recordsTbody').innerHTML=records.map(r=>{
+      let cleaned='';
+      try { const obj=JSON.parse(r.cleaned_data||'{}'); cleaned=Object.entries(obj).slice(0,3).map(([k,v])=>`${k}: ${v??'—'}`).join(' · '); } catch(_){}
+      return `<tr>
+        <td style="color:var(--muted)">${r.row_index+1}</td>
+        <td>${opBadge(r.operation)}</td>
+        <td style="font-family:monospace;font-size:0.72rem;color:var(--muted)">${(r.confidence*100).toFixed(0)}%</td>
+        <td>${sevBadge(r.severity)}</td>
+        <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;font-size:0.72rem;color:var(--muted)">${cleaned||'—'}</td>
+      </tr>`;
+    }).join('');
+
+  } catch(e) { toast('خطأ في تحميل التفاصيل: '+e.message,'error'); }
+}
+
+// ─── AI Chat (detail) ──────────────────────────────────────────────────────────
+function setDetailQ(q) { $('aiDetailInput').value=q; askDetailAI(); }
+async function askDetailAI() {
+  const q=$('aiDetailInput').value.trim();
+  if (!q||!currentDetailId) return;
+  $('aiDetailResponse').innerHTML=`<span class="ai-typing">🤔 جاري التحليل...</span>`;
+  try {
+    const data=await api(`/api/ai/${currentDetailId}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+    $('aiDetailResponse').textContent=data.answer||'لم أتمكن من الإجابة.';
+  } catch(e) {
+    $('aiDetailResponse').innerHTML=`<span style="color:var(--red)">❌ خطأ في الاتصال</span>`;
+  }
+}
+
+// ─── Quality Center ────────────────────────────────────────────────────────────
+async function loadQualityCenter() {
+  try {
+    const uploads=(await api('/api/uploads')).filter(u=>u.status==='done');
+    const sel=$('qualityFileSelector');
+    if (!uploads.length){
+      sel.innerHTML=`<div class="empty-state"><div class="empty-icon">🎯</div><div class="empty-text">ارفع ملفاً أولاً لعرض مركز الجودة</div></div>`;
+      $('qualityCenterContent').innerHTML=''; return;
+    }
+    sel.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+      ${uploads.map(u=>`<button class="btn btn-ghost" style="font-size:0.78rem" onclick="loadQualityForFile('${u.id}','${u.original_name}')">${u.original_name?.slice(0,30)} ${qualBadge(u.quality_score)}</button>`).join('')}
+    </div>`;
+    // Auto-load first
+    loadQualityForFile(uploads[0].id, uploads[0].original_name);
+  } catch(e) { toast('خطأ','error'); }
+}
+
+async function loadQualityForFile(id, name) {
+  const cc=$('qualityCenterContent');
+  cc.innerHTML=`<div class="empty-state"><div class="spinner" style="margin:auto"></div></div>`;
+  try {
+    const d=await api(`/api/quality/${id}`);
+    const s=d.stats||{}, total=s.total||1;
+    const q=d.qualityScore||0;
+    const qColor=q>=85?'var(--green)':q>=65?'var(--blue)':q>=45?'var(--yellow)':'var(--red)';
+
+    const cleanRows=Math.max(0,total-(s.missingData||0)-(s.duplicates||0));
+    const completeness=+(((s.total-(s.missingData||0))/total)*100).toFixed(1);
+    const dupRate=+((s.duplicates||0)/total*100).toFixed(1);
+    const cleanRate=+(cleanRows/total*100).toFixed(1);
+    const errorRate=+(100-cleanRate).toFixed(1);
+
+    cc.innerHTML=`
+      <div class="chart-card" style="margin-bottom:1rem">
+        <div class="card-header"><div class="card-title">🎯 ${name}</div>
+          <div style="display:flex;gap:0.5rem">
+            <button class="btn btn-ghost" style="font-size:0.72rem" onclick="window.open('/api/report/${id}?uid=${userId}')">📄 تقرير HTML</button>
+            <button class="btn btn-ghost" style="font-size:0.72rem" onclick="window.open('/api/errors/${id}/export?uid=${userId}')">⬇️ تقرير أخطاء Excel</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:2rem;flex-wrap:wrap">
+          <div style="text-align:center">
+            <div style="font-size:3rem;font-weight:900;font-family:var(--font-mono);color:${qColor}">${q.toFixed(0)}%</div>
+            <div style="font-size:0.75rem;color:var(--muted)">درجة جودة البيانات</div>
+            <div style="font-size:0.8rem;color:${qColor};margin-top:4px">${q>=85?'ممتازة ✅':q>=65?'جيدة 👍':q>=45?'مقبولة ⚠️':'تحتاج تحسين ❌'}</div>
+          </div>
+          <div style="flex:1;min-width:200px">
+            <div class="quality-center-grid">
+              <div class="qc-card"><div class="qc-val" style="color:var(--accent)">${fmt(s.total)}</div><div class="qc-lbl">إجمالي الصفوف</div></div>
+              <div class="qc-card"><div class="qc-val" style="color:var(--green)">${fmt(cleanRows)}</div><div class="qc-lbl">الصفوف السليمة</div></div>
+              <div class="qc-card"><div class="qc-val" style="color:var(--yellow)">${fmt(s.missingData||0)}</div><div class="qc-lbl">القيم المفقودة</div></div>
+              <div class="qc-card"><div class="qc-val" style="color:var(--red)">${fmt(s.duplicates||0)}</div><div class="qc-lbl">الصفوف المكررة</div></div>
+              <div class="qc-card"><div class="qc-val" style="color:var(--blue)">${fmt(s.unknown||0)}</div><div class="qc-lbl">عمليات غير محددة</div></div>
+              <div class="qc-card"><div class="qc-val" style="color:#9b59b6">${d.upload?.col_count||0}</div><div class="qc-lbl">عدد الأعمدة</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="charts-row" style="margin-bottom:1rem">
+        <div class="chart-card">
+          <div class="card-header"><div class="card-title">📊 مؤشرات الجودة</div></div>
+          ${[['نسبة الاكتمال',completeness,'var(--green)'],['نسبة الصفوف النظيفة',cleanRate,'var(--blue)'],['نسبة التكرار',dupRate,'var(--yellow)'],['نسبة الأخطاء',errorRate,'var(--red)']].map(([l,p,c])=>`
+          <div class="quality-row" style="margin-bottom:0.7rem"><div class="quality-label" style="min-width:120px">${l}</div>
+          <div class="quality-bar-wrap"><div class="quality-bar"><div class="quality-bar-fill" style="width:${Math.min(100,p)}%;background:${c}"></div></div></div>
+          <div class="quality-pct" style="color:${c}">${p}%</div></div>`).join('')}
+        </div>
+        <div class="chart-card">
+          <div class="card-header"><div class="card-title">💡 الرؤى الذكية</div></div>
+          <div style="overflow-y:auto;max-height:200px">
+            ${(d.insights||[]).map(i=>`<div class="insight-card ${i.type}" style="margin-bottom:0.5rem;font-size:0.78rem">${i.ar}</div>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header"><div class="card-title">⚠️ أنواع الأخطاء المكتشفة</div></div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>نوع المشكلة</th><th>العدد</th><th>النسبة</th><th>الخطورة</th></tr></thead>
+            <tbody>
+              ${d.errByType?.length ? d.errByType.map(e=>{
+                const pct=total?(e.cnt/total*100).toFixed(1):'0';
+                const sev=e.issue_type?.includes('مفقود')?'متوسط':e.issue_type?.includes('مكرر')?'متوسط':'منخفض';
+                return `<tr><td>${e.issue_type}</td><td style="font-weight:700">${fmt(e.cnt)}</td><td>${pct}%</td><td>${sevBadge(sev)}</td></tr>`;
+              }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--green);padding:1rem">✅ لم يتم اكتشاف أخطاء</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  } catch(e) { cc.innerHTML=`<div class="empty-state"><div class="empty-icon">❌</div><div class="empty-text">${e.message}</div></div>`; }
+}
+
+// ─── Timeline ─────────────────────────────────────────────────────────────────
+async function loadTimeline() {
+  try {
+    const events=await api('/api/timeline');
+    const c=$('timelineContainer');
+    if (!events.length){c.innerHTML=`<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-text">لا توجد أحداث بعد</div></div>`;return;}
+    c.innerHTML=events.map(e=>`<div class="tl-item">
+      <div class="tl-dot ${timelineColor(e.event_type)}"></div>
+      <div class="tl-content"><div class="tl-title">${e.description}</div>
+      <div class="tl-time">${fmtD(e.created_at)} · ${e.event_type}</div></div>
+    </div>`).join('');
+  } catch(er) { toast('خطأ في تحميل Timeline','error'); }
+}
+
+// ─── Logs ─────────────────────────────────────────────────────────────────────
+async function loadLogs() {
+  try {
+    const logs=await api('/api/logs');
+    const c=$('logsContainer');
+    if (!logs.length){c.innerHTML=`<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">لا توجد سجلات اليوم</div></div>`;return;}
+    c.innerHTML=logs.map(l=>{
+      const lvl=(l.level||'info').toLowerCase();
+      return `<div class="log-entry log-${lvl}"><span class="log-ts">${l.ts?.slice(11,19)||''}</span><span class="log-level">[${lvl}]</span><span class="log-msg">${l.msg||JSON.stringify(l)}</span></div>`;
+    }).join('');
+  } catch(e) { toast('خطأ في تحميل السجلات','error'); }
+}
+
+// ─── Upload Flow ──────────────────────────────────────────────────────────────
+const fileInput=$('fileInput'), uploadZone=$('uploadZone');
+uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('drag-over');});
+uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop',e=>{e.preventDefault();uploadZone.classList.remove('drag-over');handleFiles(Array.from(e.dataTransfer.files));});
+fileInput.addEventListener('change',()=>handleFiles(Array.from(fileInput.files)));
+
+function handleFiles(files) {
+  const valid=files.filter(f=>/\.(xlsx|xls|csv)$/i.test(f.name));
+  if (!valid.length){toast('يرجى اختيار ملفات Excel أو CSV','warning');return;}
+  selectedFiles=valid; renderQueue(valid);
+  if (valid.length===1) previewFile(valid[0]);
+  $('uploadActions').style.display='flex';
+}
+function renderQueue(files) {
+  const q=$('uploadQueue'); q.style.display='block';
+  q.innerHTML=files.map((f,i)=>`<div class="queue-item" id="qi-${i}">
+    <span style="font-size:1.2rem">📄</span>
+    <span class="queue-name">${f.name}</span>
+    <span class="queue-size">${(f.size/1024).toFixed(0)} KB</span>
+    <span class="badge badge-pending" id="qs-${i}">انتظار</span>
+  </div>`).join('');
+}
+async function previewFile(file) {
+  const panel=$('previewPanel'); panel.style.display='block';
+  $('colChips').innerHTML='<span style="color:var(--muted);font-size:0.8rem">⏳ جاري الكشف الذكي عن بنية الملف...</span>';
+  const fd=new FormData(); fd.append('file',file);
+  try {
+    const data=await fetch('/api/preview',{method:'POST',headers:{'X-User-Id':userId},body:fd}).then(r=>r.json());
+    $('previewRowCount').textContent=`${fmt(data.totalRows)} صف مكتشف`;
+
+    // Quality badge
+    const q=data.estimatedQuality||0;
+    const qCls=q>=80?'good':q>=60?'ok':q>=40?'warn':'bad';
+    const qLbl=q>=80?'جودة مقدّرة ممتازة':q>=60?'جودة جيدة':q>=40?'جودة مقبولة':'تحتاج تنظيف';
+
+    // Columns chips
+    $('colChips').innerHTML=`
+      <div style="display:flex;align-items:center;gap:0.8rem;margin-bottom:0.8rem;flex-wrap:wrap">
+        <span class="est-quality ${qCls}">🎯 ${q}% — ${qLbl}</span>
+        ${data.previewStats?`<span style="font-size:0.72rem;color:var(--muted)">مكررات: ${data.previewStats.duplicates||0} | مفقودة: ${data.previewStats.missing||0} | تالفة: ${data.previewStats.corrupted||0}</span>`:''}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:0.4rem">
+        ${(data.colMap||[]).map(c=>{
+          const cc=c.confidence>0.7?'conf-high':c.confidence>0.4?'conf-med':'conf-low';
+          return `<div class="col-chip type-${c.type}"><div class="confidence-dot ${cc}"></div>${c.original} <span style="font-size:0.65rem;opacity:0.6">(${c.type})</span></div>`;
+        }).join('')}
+      </div>`;
+
+    // Suggested fixes
+    if (data.suggestedFixes?.length) {
+      $('colChips').innerHTML += `<div style="margin-top:0.8rem"><div style="font-size:0.75rem;font-weight:700;color:var(--text);margin-bottom:0.4rem">🔧 الإصلاحات المقترحة:</div>
+        ${data.suggestedFixes.map(f=>`<div style="font-size:0.75rem;color:var(--muted);padding:2px 0">• ${f}</div>`).join('')}</div>`;
+    }
+
+    // Sample table (raw)
+    const pt=$('previewTable');
+    if (data.headers?.length) {
+      pt.innerHTML=`<thead><tr>${data.headers.map(h=>`<th style="color:var(--muted);padding:0.3rem 0.6rem;white-space:nowrap;border-bottom:1px solid var(--border)">${h}</th>`).join('')}</tr></thead>
+        <tbody>${(data.sample||[]).map(row=>`<tr>${row.map(v=>`<td style="padding:0.3rem 0.6rem;white-space:nowrap">${v??'<span style="color:var(--muted)">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    }
+
+    // Original vs Cleaned comparison (if changes exist)
+    const hasChanges = data.cleanedPreview?.some(r=>r.issues?.length>0);
+    if (hasChanges && data.cleanedPreview?.length) {
+      const cols=Object.keys(data.cleanedPreview[0].original);
+      const container=document.createElement('div');
+      container.style.cssText='margin-top:1rem';
+      container.innerHTML=`<div style="font-size:0.8rem;font-weight:700;margin-bottom:0.5rem;color:var(--text)">🔄 مقارنة الأصلي مقابل المنظف (أول 5 صفوف):</div>
+        <div style="overflow-x:auto">
+        <table class="compare-table" style="width:100%;border-collapse:collapse">
+          <thead><tr>
+            <th style="padding:4px 8px;border:1px solid var(--border);font-size:0.7rem;color:var(--muted)">العمود</th>
+            ${data.cleanedPreview.map((_,i)=>`<th colspan="2" style="padding:4px 8px;border:1px solid var(--border);font-size:0.7rem;text-align:center">صف ${i+1}</th>`).join('')}
+          </tr>
+          <tr>
+            <th style="border:1px solid var(--border)"></th>
+            ${data.cleanedPreview.map(()=>'<th style="padding:2px 6px;border:1px solid var(--border);font-size:0.65rem;color:var(--muted)">أصلي</th><th style="padding:2px 6px;border:1px solid var(--border);font-size:0.65rem;color:var(--green)">منظف</th>').join('')}
+          </tr></thead>
+          <tbody>
+          ${cols.map(col=>`<tr>
+            <td style="padding:3px 8px;border:1px solid var(--border);font-size:0.7rem;color:var(--muted);white-space:nowrap">${col}</td>
+            ${data.cleanedPreview.map(r=>{
+              const orig=r.original[col], cln=r.cleaned[col];
+              const changed=String(orig??'')!==String(cln??'');
+              return `<td class="compare-orig" style="border:1px solid var(--border)">${orig??'—'}</td>
+                      <td class="compare-clean ${changed?'compare-changed':''}" style="border:1px solid var(--border)">${cln??'—'}</td>`;
+            }).join('')}
+          </tr>`).join('')}
+          </tbody>
+        </table></div>`;
+      const previewContent=panel.querySelector('.preview-content');
+      if (previewContent) previewContent.appendChild(container);
+    }
+
+  } catch(e) { $('colChips').innerHTML=`<span style="color:var(--red)">❌ ${e.message}</span>`; }
+}
+function clearUpload() {
+  selectedFiles=[]; fileInput.value='';
+  $('uploadQueue').style.display='none'; $('previewPanel').style.display='none';
+  $('uploadActions').style.display='none'; $('uploadResults').innerHTML=''; $('uploadQueue').innerHTML='';
+}
+async function processUpload() {
+  if (!selectedFiles.length) return;
+  const btn=$('processBtn'); btn.disabled=true; btn.textContent='⏳ جاري التحليل والتنظيف...';
+
+  // Show real progress bar
+  const pw=$('uploadProgressWrap'), pf=$('uploadProgressFill'), pl=$('uploadProgressLabel');
+  pw.style.display='block'; pf.style.width='5%'; pl.textContent='جاري رفع الملفات...';
+
+  const fd=new FormData(); selectedFiles.forEach(f=>fd.append('files',f));
+  selectedFiles.forEach((_,i)=>{ const qs=$(`qs-${i}`); if(qs){qs.className='badge badge-processing';qs.textContent='جاري...';} });
+
+  // Simulate progress stages
+  const stages=[
+    {pct:'20%',lbl:'جاري قراءة الملف...'},
+    {pct:'40%',lbl:'جاري الكشف الذكي عن الأعمدة...'},
+    {pct:'60%',lbl:'جاري تنظيف البيانات...'},
+    {pct:'80%',lbl:'جاري توليد الرؤى الذكية...'},
+  ];
+  let si=0;
+  const progTimer=setInterval(()=>{
+    if (si<stages.length){pf.style.width=stages[si].pct;pl.textContent=stages[si].lbl;si++;}
+  },600);
+
+  try {
+    const data=await fetch('/api/upload',{method:'POST',headers:{'X-User-Id':userId},body:fd}).then(r=>r.json());
+    clearInterval(progTimer); pf.style.width='100%'; pl.textContent='✅ اكتملت المعالجة!';
+    setTimeout(()=>{pw.style.display='none';},2000);
+
+    data.results.forEach((r,i)=>{ const qs=$(`qs-${i}`); if(qs){qs.className=`badge badge-${r.status}`;qs.textContent=r.status==='done'?'مكتمل':r.status;} });
+    const ok=data.results.filter(r=>r.status==='done').length;
+    const totalRows=data.results.filter(r=>r.stats).reduce((a,r)=>a+(r.stats?.total||0),0);
+    $('uploadResults').innerHTML=`<div class="table-card"><div class="table-header"><div class="card-title">✅ نتائج المعالجة والتنظيف</div><div class="card-badge">${ok} من ${data.results.length}</div></div>
+      <div style="padding:1rem">${data.results.map(r=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0.7rem 0;border-bottom:1px solid var(--border)">
+          <div>
+            <div style="font-size:0.85rem;font-weight:600">${r.filename}</div>
+            ${r.stats?`<div style="font-size:0.72rem;color:var(--muted);margin-top:0.2rem">
+              ${fmt(r.stats.total)} صف · جودة: ${qualBadge(r.qualityScore)} · مكررات: ${r.stats.duplicates||0} · مفقودة: ${r.stats.missingData||0}
+            </div>`:`<div style="font-size:0.72rem;color:var(--red)">${r.error||''}</div>`}
+          </div>
+          <div style="display:flex;align-items:center;gap:0.5rem">
+            ${statusBadge(r.status)}
+            ${r.status==='done'?`
+              <button class="btn btn-ghost" style="font-size:0.7rem;padding:0.2rem 0.5rem" onclick="viewUpload('${r.uploadId}')">عرض</button>
+              <button class="btn btn-ghost" style="font-size:0.7rem;padding:0.2rem 0.5rem" onclick="window.open('/api/report/${r.uploadId}?uid=${userId}')">📄</button>
+              <button class="btn btn-ghost" style="font-size:0.7rem;padding:0.2rem 0.5rem" onclick="window.open('/api/export/${r.uploadId}?uid=${userId}')">⬇️</button>`:''}
+          </div>
+        </div>`).join('')}
+        ${ok>0?`<div style="margin-top:0.8rem;font-size:0.85rem;color:var(--green)">🎉 تمت معالجة وتنظيف ${fmt(totalRows)} صف بنجاح</div>`:''}
+      </div></div>`;
+    const allIns=data.results.flatMap(r=>r.insights||[]);
+    if (allIns.length) {
+      const ig=document.createElement('div'); ig.className='insights-grid'; ig.style.marginTop='1rem';
+      ig.innerHTML=`<div style="grid-column:1/-1;font-size:0.82rem;font-weight:700;margin-bottom:0.4rem">💡 الرؤى الذكية</div>`+allIns.map(i=>`<div class="insight-card ${i.type}">${i.ar}</div>`).join('');
+      $('uploadResults').appendChild(ig);
+    }
+    toast(`تمت المعالجة: ${ok}/${data.results.length} ملف`,ok===data.results.length?'success':'warning');
+  } catch(e) {
+    clearInterval(progTimer); pf.style.width='0%'; pl.textContent='❌ فشلت المعالجة';
+    toast('خطأ في المعالجة: '+e.message,'error');
+    selectedFiles.forEach((_,i)=>{ const qs=$(`qs-${i}`); if(qs){qs.className='badge badge-error';qs.textContent='خطأ';} });
+  }
+  btn.disabled=false; btn.textContent='⚡ تحليل وتنظيف الملفات';
+}
+
+// ─── Cleaning Summary Modal ────────────────────────────────────────────────────
+async function showCleaningSummary(id) {
+  try {
+    const d=await api(`/api/cleaning-summary/${id}`);
+    const s=d.summary;
+    const q=d.qualityScore||0;
+    const qColor=q>=85?'var(--green)':q>=65?'var(--blue)':q>=45?'var(--yellow)':'var(--red)';
+
+    // Build modal
+    let modal=document.getElementById('cleaningModal');
+    if (!modal) { modal=document.createElement('div'); modal.id='cleaningModal'; document.body.appendChild(modal); }
+    modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px';
+    modal.innerHTML=`
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.8rem;max-width:620px;width:100%;max-height:85vh;overflow-y:auto;position:relative">
+        <button onclick="document.getElementById('cleaningModal').remove()" style="position:absolute;left:1rem;top:1rem;background:transparent;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer">✕</button>
+        <div style="font-size:1rem;font-weight:800;margin-bottom:1.2rem">🧹 ملخص التنظيف — ${d.upload?.original_name||'الملف'}</div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.2rem">
+          ${[
+            ['إجمالي الصفوف',s.totalRows,'var(--accent)'],
+            ['الصفوف السليمة',s.cleanRows,'var(--green)'],
+            ['الصفوف التالفة',s.corruptedRows,'var(--red)'],
+            ['الصفوف المكررة',s.duplicateRows,'var(--yellow)'],
+            ['القيم المفقودة',s.missingValues,'#9b59b6'],
+            ['الأخطاء المُصلحة',s.fixedErrors,'var(--blue)'],
+          ].map(([l,v,c])=>`<div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center"><div style="font-size:1.3rem;font-weight:800;color:${c}">${fmt(v)}</div><div style="font-size:0.68rem;color:var(--muted);margin-top:2px">${l}</div></div>`).join('')}
+        </div>
+
+        <div style="text-align:center;margin-bottom:1.2rem">
+          <div style="font-size:2.5rem;font-weight:900;color:${qColor}">${q.toFixed(0)}%</div>
+          <div style="font-size:0.75rem;color:var(--muted)">درجة جودة البيانات · وقت المعالجة: ${(s.processingMs/1000).toFixed(1)}ث</div>
+        </div>
+
+        ${d.byType?.length?`
+        <div style="font-size:0.8rem;font-weight:700;margin-bottom:0.6rem">أنواع المشكلات المكتشفة:</div>
+        ${d.byType.map(e=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:0.78rem"><span style="color:var(--muted)">${e.type}</span><span style="font-weight:700">${fmt(e.cnt)}</span></div>`).join('')}`:''}
+
+        <div style="font-size:0.8rem;font-weight:700;margin:1rem 0 0.6rem">💡 الرؤى الذكية:</div>
+        ${(d.insights||[]).map(i=>`<div class="insight-card ${i.type}" style="margin-bottom:0.4rem;font-size:0.78rem">${i.ar}</div>`).join('')}
+
+        <div style="display:flex;gap:0.6rem;margin-top:1.2rem;flex-wrap:wrap">
+          <button class="btn btn-accent" onclick="window.open('/api/report/pdf/${id}?uid=${userId}')">🖨️ طباعة PDF</button>
+          <button class="btn btn-ghost" onclick="window.open('/api/errors/${id}/export?uid=${userId}')">⬇️ تصدير Excel</button>
+        </div>
+      </div>`;
+    modal.onclick=e=>{ if(e.target===modal) modal.remove(); };
+  } catch(e) { toast('خطأ في تحميل ملخص التنظيف','error'); }
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+loadDashboard();
+</script>
+</body>
+</html>
